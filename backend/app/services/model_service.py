@@ -1,7 +1,7 @@
 """
-Model service – loads the XceptionNet model once and exposes inference helpers.
+Model service: loads the XceptionNet model once and exposes inference helpers.
 
-The model is loaded lazily on first call and cached as a module-level singleton.
+Inference is allowed only when trained weights are loaded successfully.
 """
 
 import logging
@@ -16,9 +16,14 @@ from app.models.xception import XceptionNet, build_model
 
 logger = logging.getLogger(__name__)
 
-# Module-level singletons
 _model: Optional[XceptionNet] = None
 _device: Optional[torch.device] = None
+_model_error: Optional[str] = None
+_load_attempted: bool = False
+
+
+class ModelNotReadyError(RuntimeError):
+    """Raised when inference is requested before valid weights are loaded."""
 
 
 def get_device() -> torch.device:
@@ -30,82 +35,88 @@ def get_device() -> torch.device:
     return _device
 
 
+def _normalize_state_dict_keys(state_dict: dict) -> dict:
+    """Remove common training prefixes from checkpoint keys."""
+    normalized: dict = {}
+    for key, value in state_dict.items():
+        normalized[key.replace("module.", "", 1)] = value
+    return normalized
+
+
 def get_model() -> XceptionNet:
     """
     Return the cached model, loading from disk if necessary.
-
-    # ========================
-    # 🔴 CHANGE THIS
-    # ========================
-    # Make sure settings.MODEL_PATH (or the MODEL_PATH env var) points to
-    # your trained weights file, e.g. models/model.pth
-    # TODO: Replace with your trained model path
     """
-    global _model
+    global _model, _model_error, _load_attempted
     if _model is not None:
         return _model
+    if _load_attempted:
+        raise ModelNotReadyError(_model_error or "Model weights could not be loaded.")
 
+    _load_attempted = True
     device = get_device()
     model_path = Path(settings.MODEL_PATH)
 
-    model = build_model(num_classes=2)
-
-    # Check file exists AND is not empty
-    if model_path.exists() and model_path.stat().st_size > 0:
-        try:
-            logger.info("Loading model weights from %s", model_path)
-            state = torch.load(model_path, map_location=device)
-
-            # Handle both raw state_dict and checkpoint dicts
-            if isinstance(state, dict) and "model_state_dict" in state:
-                state = state["model_state_dict"]
-            elif isinstance(state, dict) and "state_dict" in state:
-                state = state["state_dict"]
-
-            model.load_state_dict(state, strict=False)
-            logger.info("✅ Model weights loaded successfully")
-
-        except Exception as e:
-            logger.warning(
-                "⚠️  Could not load model weights from '%s': %s. "
-                "Running with random weights — predictions will be meaningless!",
-                model_path, e,
-            )
-    else:
-        logger.warning(
-            "⚠️  Model weights file NOT FOUND or empty at '%s'. "
-            "Running with random weights — predictions will be meaningless! "
-            "Place your trained model.pth in the models/ folder inside backend/.",
-            model_path,
+    if not model_path.exists() or model_path.stat().st_size == 0:
+        _model_error = (
+            f"Model file is missing or empty at '{model_path}'. "
+            "Add a trained .pth weights file and restart the backend."
         )
+        logger.error(_model_error)
+        raise ModelNotReadyError(_model_error)
 
-    model.to(device)
-    model.eval()
-    _model = model
-    return _model
+    try:
+        logger.info("Loading model weights from %s", model_path)
+        model = build_model(num_classes=2)
+        state = torch.load(model_path, map_location=device)
+
+        if isinstance(state, dict) and "model_state_dict" in state:
+            state = state["model_state_dict"]
+        elif isinstance(state, dict) and "state_dict" in state:
+            state = state["state_dict"]
+
+        if not isinstance(state, dict):
+            raise ValueError("Unsupported checkpoint format. Expected a state_dict.")
+
+        state = _normalize_state_dict_keys(state)
+        model.load_state_dict(state, strict=True)
+        model.to(device)
+        model.eval()
+
+        _model = model
+        _model_error = None
+        logger.info("Model weights loaded successfully")
+        return _model
+    except Exception as exc:
+        _model_error = f"Failed to load model weights from '{model_path}': {exc}"
+        logger.exception(_model_error)
+        raise ModelNotReadyError(_model_error) from exc
+
+
+def get_model_status() -> dict:
+    """Return readiness metadata for health checks and diagnostics."""
+    return {
+        "ready": _model is not None,
+        "device": str(get_device()),
+        "model_path": str(Path(settings.MODEL_PATH)),
+        "error": _model_error,
+    }
 
 
 def run_inference(input_tensor: torch.Tensor) -> tuple[float, float]:
     """
     Run a single forward pass through the model.
 
-    Parameters
-    ----------
-    input_tensor : torch.Tensor
-        Pre-processed tensor, shape (1, 3, 299, 299).
-
-    Returns
-    -------
-    (confidence_fake, confidence_real)
-        Both in [0, 1], summing to 1.
+    Returns:
+        (confidence_fake, confidence_real): both in [0, 1], summing to 1.
     """
     device = get_device()
     model = get_model()
 
     with torch.no_grad():
         input_tensor = input_tensor.to(device)
-        logits = model(input_tensor)           # (1, 2)
-        probs = F.softmax(logits, dim=1)       # (1, 2)
+        logits = model(input_tensor)
+        probs = F.softmax(logits, dim=1)
         confidence_real = probs[0, 0].item()
         confidence_fake = probs[0, 1].item()
 

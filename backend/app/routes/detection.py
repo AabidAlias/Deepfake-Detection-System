@@ -8,6 +8,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile, status
 
 from app.schemas.detection import DetectionResponse, ErrorResponse
 from app.services.detection_service import analyse_image, analyse_video
+from app.services.model_service import ModelNotReadyError
 from app.utils.validation import validate_upload
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,7 @@ router = APIRouter()
     responses={
         400: {"model": ErrorResponse},
         413: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
         500: {"model": ErrorResponse},
     },
     summary="Analyse an image or video for deepfake content",
@@ -68,6 +70,12 @@ async def detect(
         logger.warning("Analysis value error: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except ModelNotReadyError as exc:
+        logger.warning("Model not ready: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
     except Exception as exc:

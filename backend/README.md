@@ -24,6 +24,43 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
+## Train A Real Model (Required)
+
+The API now blocks inference unless valid trained weights are loaded.
+
+1. Prepare data with this structure:
+```text
+YOUR_DATASET/
+  train/
+    real/
+    fake/
+  val/
+    real/
+    fake/
+```
+
+2. Train:
+```bash
+cd backend
+.venv\Scripts\activate   # Windows
+python scripts/train.py --data-dir "C:/path/to/YOUR_DATASET" --epochs 20 --batch-size 16 --out models/model.pth
+```
+
+3. Confirm output exists and is non-zero size:
+```bash
+dir models\model.pth
+```
+
+4. Start backend:
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+5. Verify health:
+`GET /health` must show:
+- `"status": "ok"`
+- `"model.ready": true`
+
 ## API Endpoints
 
 | Method | Path | Description |

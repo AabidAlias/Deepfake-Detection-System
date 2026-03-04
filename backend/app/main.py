@@ -30,9 +30,12 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Load heavy resources (model) once at startup."""
     logger.info("Starting %s v%s", settings.APP_NAME, settings.APP_VERSION)
-    from app.services.model_service import get_model
-    get_model()  # warm-up: loads model into memory
-    logger.info("Model loaded successfully")
+    from app.services.model_service import ModelNotReadyError, get_model
+    try:
+        get_model()  # warm-up: loads model into memory
+        logger.info("Model loaded successfully")
+    except ModelNotReadyError as exc:
+        logger.warning("Model not ready on startup: %s", exc)
     yield
     logger.info("Shutting down")
 
@@ -63,7 +66,15 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["Health"])
     async def health():
-        return {"status": "ok", "version": settings.APP_VERSION}
+        from app.services.model_service import get_model_status
+
+        model = get_model_status()
+        status_text = "ok" if model["ready"] else "degraded"
+        return {
+            "status": status_text,
+            "version": settings.APP_VERSION,
+            "model": model,
+        }
 
     return app
 
