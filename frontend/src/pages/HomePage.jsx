@@ -52,15 +52,15 @@ export default function HomePage({ onResults }) {
               <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
               <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
             </svg>
-            Powered by XceptionNet + Grad-CAM
+       Powered by Fine-Tuned ResNet18 + Grad-CAM
           </div>
 
           <h1 className="text-4xl font-bold text-white">
             Deepfake Detection System
           </h1>
           <p className="text-slate-400 text-lg max-w-xl mx-auto">
-            Upload an image or video to analyse it for synthetic manipulation.
-            Our AI model explains exactly what it found.
+          Upload an image or video to analyze it for synthetic manipulation.
+For videos, frames are analyzed individually and aggregated to produce the final prediction.
           </p>
         </div>
 
@@ -68,8 +68,8 @@ export default function HomePage({ onResults }) {
         <div className="flex flex-wrap justify-center gap-3">
           {[
             { icon: '🔬', text: 'XceptionNet Model' },
-            { icon: '🗺️', text: 'Grad-CAM Heatmap' },
-            { icon: '📊', text: 'Confidence Graph' },
+            { icon: '🗺️', text: 'Grad-CAM Heatmap (Image Mode)' },
+            { icon: '📊', text: 'Confidence Score' },
             { icon: '📝', text: 'Explainable AI' },
           ].map(({ icon, text }) => (
             <span key={text}

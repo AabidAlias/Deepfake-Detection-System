@@ -38,7 +38,7 @@ function App() {
       </main>
 
       <footer className="border-t border-slate-800 py-4 text-center text-slate-500 text-sm">
-        Deepfake Detection System · Powered by XceptionNet + Grad-CAM
+        Deepfake Detection System · Powered by Fine-Tuned ResNet18 + Grad-CAM
       </footer>
     </div>
   )

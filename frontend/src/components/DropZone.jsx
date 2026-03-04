@@ -102,7 +102,7 @@ export default function DropZone({ onFile, disabled }) {
 
         {/* Accepted types */}
         <div className="flex flex-wrap justify-center gap-2 mt-2">
-          {['JPG', 'PNG', 'WEBP', 'MP4', 'MOV', 'AVI', 'WEBM'].map((ext) => (
+          {['JPG', 'PNG', 'MP4', 'MOV', 'AVI', 'WEBM'].map((ext) => (
             <span key={ext} className="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded">
               {ext}
             </span>
