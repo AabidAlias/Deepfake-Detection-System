@@ -64,6 +64,11 @@ def create_app() -> FastAPI:
 
     app.include_router(detection.router, prefix="/api/v1", tags=["Detection"])
 
+
+
+    from app.routes import whatsapp
+    app.include_router(whatsapp.router, prefix="/whatsapp", tags=["WhatsApp"])
+
     @app.get("/health", tags=["Health"])
     async def health():
         from app.services.model_service import get_model_status
