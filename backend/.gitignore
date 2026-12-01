@@ -19,7 +19,7 @@ __pycache__/
 Thumbs.db
 
 # Dataset
-dataset/
+ 
 
 # Trained models
 models/

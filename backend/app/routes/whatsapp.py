@@ -17,9 +17,13 @@ router = APIRouter()
 # 🔴 CHANGE THIS
 # ========================
 # Fill these after you get credentials from Meta Developer Dashboard
-WHATSAPP_TOKEN = "EAAMvEfEjjoMBQ2pS4ewFQRmrZA2QIEPdxUAYyZBDnAHECgZCXqqAqMOt8CxSXlED7O0fPjRrsiTZBvJNpA2XTP8xbyZB2do8ZCdUaoJgWhBI6AZBaALlabI99PBEmc0uyT9uFTUetKGaCblRk2GXUPfM5xUo0C4J2c2Hd9SGEjn6zZCpFDznqvLb7hNlZBx9pzU9bsu2ta4DQ3NZCArzJcwRZCJz5o8ekEhKXLdaerfZB5akCwOAJqc0BfNYrvkFveJtufjZBzBIPZBEZAVNo1MApaXO6yAD4bx8MXgZCCuWZBISGDAZDZD"
-WHATSAPP_PHONE_ID = "1038124019381717"
-VERIFY_TOKEN = "deepfakedetect123"  # you can keep this as is
+WHATSAPP_TOKEN =  "EAAMvEfEjjoMBTLPDbHPfZBx0MwVyLKonrWZC4dCUwfQe5ZBq1oGYZC5XQVZBKYWaK0mckUPZB3YSsrarFPZA7cRdzzKZCsLlpMCaViOJgkbZAFBoBSEULjiNoTDAs1voZBw6Ufe5F0PJFmZC1jMyma03My65I P28wZD"
+
+
+
+# "EAAMvEfEjjoMBQ2pS 2Hd9SGEjn6zZCpFDznqvLb7hNlZBx9pzU9bsu2ta4DQ3NZCArzJcwRZCJz5o8ekEhKXLdaerfZB5akCwOAJqc0BfNYrvkFveJtufjZBzBIPZBEZAVNo1MApaXO6yAD4bx8MXgZCCuWZBISGDAZDZD"
+WHATSAPP_PHONE_ID = "1435329113002858"
+VERIFY_TOKEN = "deepfake_detect_verify_2026"  # you can keep this as is
 
 
 @router.get("/webhook")
