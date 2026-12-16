@@ -3,10 +3,13 @@ Main FastAPI application entry point.
 """
 
 import logging
+import tempfile
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.formparsers import MultiPartParser
 import uvicorn
 
 from app.config import settings
@@ -21,6 +24,18 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+# Starlette uses a 1 MiB spooling threshold by default.  In this Windows
+# environment, rollover to the OS temporary file fails and FastAPI surfaces the
+# opaque ``There was an error parsing the body`` response.  The detection
+# endpoint already has a 100 MiB application limit and reads the upload for
+# validation, so keep uploads in the managed request buffer up to that limit.
+MultiPartParser.max_file_size = settings.MAX_FILE_SIZE
+# Keep any multipart spill files out of the Windows user temp directory.  The
+# configured directory is created in ``app.config`` and is controllable through
+# TEMP_DIR, which makes uploads reliable when the default OS temp directory is
+# unavailable (for example in a restricted or synced profile).
+tempfile.tempdir = settings.TEMP_DIR
 
 
 # ---------------------------------------------------------------------------
@@ -62,12 +77,29 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def enforce_upload_limit(request, call_next):
+        """Reject oversized uploads before multipart parsing."""
+        if request.url.path == "/api/v1/detect":
+            content_length = request.headers.get("content-length")
+            if content_length:
+                try:
+                    is_too_large = int(content_length) > settings.MAX_FILE_SIZE
+                except ValueError:
+                    is_too_large = False
+                if is_too_large:
+                    return JSONResponse(
+                        status_code=413,
+                        content={
+                            "detail": (
+                                "File too large. Maximum allowed size is "
+                                f"{settings.MAX_FILE_SIZE // (1024 * 1024)} MB."
+                            )
+                        },
+                    )
+        return await call_next(request)
+
     app.include_router(detection.router, prefix="/api/v1", tags=["Detection"])
-
-
-
-    from app.routes import whatsapp
-    app.include_router(whatsapp.router, prefix="/whatsapp", tags=["WhatsApp"])
 
     @app.get("/health", tags=["Health"])
     async def health():

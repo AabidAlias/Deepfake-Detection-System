@@ -4,6 +4,7 @@ Application configuration — reads from environment variables (.env).
 
 import os
 from pathlib import Path
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -23,6 +24,25 @@ class Settings(BaseSettings):
     APP_NAME: str = "Deepfake Detection API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
+
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def parse_debug_mode(cls, value: object) -> object:
+        """Accept common deployment labels supplied by hosting environments."""
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            # Some hosting environments reserve DEBUG for a logging level
+            # (for example, DEBUG=WARN).  Those values should not prevent the
+            # application from starting; logging is configured separately via
+            # LOG_LEVEL.
+            if normalized in {
+                "release", "production", "prod", "warn", "warning",
+                "info", "error", "critical", "fatal",
+            }:
+                return False
+            if normalized in {"development", "dev", "debug"}:
+                return True
+        return value
 
     # Maximum upload file size in bytes (default 100 MB)
     MAX_FILE_SIZE: int = 100 * 1024 * 1024

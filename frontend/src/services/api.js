@@ -42,7 +42,8 @@ export async function detectDeepfake(file, onProgress) {
   formData.append('file', file)
 
   const response = await apiClient.post('/detect', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+    // Do not set Content-Type manually. The browser adds the required
+    // multipart boundary when it serialises FormData.
     onUploadProgress: (e) => {
       if (onProgress && e.total) {
         onProgress(Math.round((e.loaded / e.total) * 100))
